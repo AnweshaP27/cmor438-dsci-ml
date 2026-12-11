@@ -45,6 +45,17 @@ class KMeans(BaseModel):
     inertia_ : float
     n_iter_ : int
     n_features_in_ : int
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> X = np.array([[0.0, 0.0], [0.0, 1.0], [10.0, 10.0], [10.0, 11.0]])
+    >>> km = KMeans(n_clusters=2, random_state=0).fit(X)
+    >>> km.labels_
+    array([1, 1, 0, 0])
+    >>> km.cluster_centers_
+    array([[10. , 10.5],
+           [ 0. ,  0.5]])
     """
 
     def __init__(

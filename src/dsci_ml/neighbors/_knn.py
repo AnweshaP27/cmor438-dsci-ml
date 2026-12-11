@@ -74,6 +74,14 @@ class KNeighborsClassifier(_KNNBase):
     y_train_ : ndarray of shape (n_samples,)
         Training labels encoded as indices into ``classes_``.
     n_features_in_ : int
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> X = np.array([[0.0], [1.0], [2.0], [3.0], [4.0], [5.0]])
+    >>> y = np.array([0, 0, 0, 1, 1, 1])
+    >>> KNeighborsClassifier(n_neighbors=3).fit(X, y).predict([[1.0], [4.0]])
+    array([0, 1])
     """
 
     def fit(self, X: ArrayLike, y: ArrayLike) -> KNeighborsClassifier:
@@ -112,6 +120,16 @@ class KNeighborsRegressor(_KNNBase):
     ----------
     X_train_, y_train_ : ndarray
     n_features_in_ : int
+
+    Examples
+    --------
+    The prediction is the mean target of the two nearest points (3 and 5):
+
+    >>> import numpy as np
+    >>> X = np.array([[0.0], [1.0], [2.0], [3.0]])
+    >>> y = np.array([1.0, 3.0, 5.0, 7.0])
+    >>> KNeighborsRegressor(n_neighbors=2).fit(X, y).predict([[1.5]])
+    array([4.])
     """
 
     def fit(self, X: ArrayLike, y: ArrayLike) -> KNeighborsRegressor:

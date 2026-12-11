@@ -48,6 +48,15 @@ class LogisticRegression(BaseModel):
     n_features_in_ : int
     n_iter_ : int
     loss_history_ : list of float
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> X = np.array([[0.0], [1.0], [2.0], [3.0], [4.0], [5.0]])
+    >>> y = np.array([0, 0, 0, 1, 1, 1])
+    >>> model = LogisticRegression().fit(X, y)
+    >>> model.predict([[0.0], [5.0]])
+    array([0, 1])
     """
 
     def __init__(

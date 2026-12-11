@@ -33,6 +33,18 @@ class PCA(BaseModel):
     mean_ : ndarray of shape (n_features,)
     n_components_ : int
     n_features_in_ : int
+
+    Examples
+    --------
+    Points on the line y = x have all their variance along (1, 1) / sqrt(2):
+
+    >>> import numpy as np
+    >>> X = np.array([[1.0, 1.0], [2.0, 2.0], [3.0, 3.0]])
+    >>> pca = PCA(n_components=1).fit(X)
+    >>> pca.components_.round(4)
+    array([[0.7071, 0.7071]])
+    >>> pca.explained_variance_ratio_.round(6)
+    array([1.])
     """
 
     def __init__(self, n_components: int | float | None = None) -> None:

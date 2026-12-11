@@ -55,6 +55,15 @@ class DBSCAN(BaseModel):
     -----
     The full pairwise distance matrix is computed, so memory is O(n^2).
     Fine for thousands of points, not for millions.
+
+    Examples
+    --------
+    Two tight pairs become clusters and the far point is noise (-1):
+
+    >>> import numpy as np
+    >>> X = np.array([[0, 0], [0, 1], [10, 10], [10, 11], [50, 50]], dtype=float)
+    >>> DBSCAN(eps=1.5, min_samples=2).fit(X).labels_
+    array([ 0,  0,  1,  1, -1])
     """
 
     def __init__(self, eps: float = 0.5, min_samples: int = 5) -> None:

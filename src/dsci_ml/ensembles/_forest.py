@@ -82,6 +82,15 @@ class RandomForestClassifier(_BaseForest):
         Only when ``oob_score=True``.
     feature_importances_ : ndarray of shape (n_features,)
     n_features_in_ : int
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> X = np.array([[0.0], [1.0], [2.0], [3.0], [4.0], [5.0]])
+    >>> y = np.array([0, 0, 0, 1, 1, 1])
+    >>> forest = RandomForestClassifier(n_estimators=20, random_state=0).fit(X, y)
+    >>> forest.predict([[0.0], [5.0]])
+    array([0, 1])
     """
 
     _tree_cls = DecisionTreeClassifier
@@ -173,6 +182,15 @@ class RandomForestRegressor(_BaseForest):
     oob_prediction_ : ndarray of shape (n_samples,)
     feature_importances_ : ndarray of shape (n_features,)
     n_features_in_ : int
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> X = np.array([[0.0], [1.0], [2.0], [3.0]])
+    >>> y = np.array([1.0, 3.0, 5.0, 7.0])
+    >>> forest = RandomForestRegressor(n_estimators=20, random_state=0).fit(X, y)
+    >>> forest.predict([[0.0], [3.0]]).round(2)
+    array([2.2, 5.8])
     """
 
     _tree_cls = DecisionTreeRegressor

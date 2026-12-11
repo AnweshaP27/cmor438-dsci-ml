@@ -29,6 +29,15 @@ class StandardScaler(BaseModel):
     mean_ : ndarray of shape (n_features,)
     scale_ : ndarray of shape (n_features,)
     n_features_in_ : int
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> scaler = StandardScaler().fit(np.array([[1.0], [3.0]]))
+    >>> print(scaler.mean_, scaler.scale_)
+    [2.] [1.]
+    >>> scaler.transform([[3.0]])
+    array([[1.]])
     """
 
     def __init__(self, with_mean: bool = True, with_std: bool = True) -> None:

@@ -312,6 +312,18 @@ class DecisionTreeClassifier(_BaseDecisionTree):
     tree_ : Tree
     feature_importances_ : ndarray of shape (n_features,)
     n_features_in_ : int
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> X = np.array([[0.0], [1.0], [2.0], [3.0], [4.0], [5.0]])
+    >>> y = np.array([0, 0, 0, 1, 1, 1])
+    >>> tree = DecisionTreeClassifier(max_depth=1).fit(X, y)
+    >>> print(tree.export_text())
+    |--- x0 <= 2.500
+    |   |--- class: 0 (n=3)
+    |--- not (x0 <= 2.500)
+    |   |--- class: 1 (n=3)
     """
 
     _is_classifier = True
@@ -388,6 +400,16 @@ class DecisionTreeRegressor(_BaseDecisionTree):
     tree_ : Tree
     feature_importances_ : ndarray of shape (n_features,)
     n_features_in_ : int
+
+    Examples
+    --------
+    A stump splits the four points in half and predicts each half's mean:
+
+    >>> import numpy as np
+    >>> X = np.array([[0.0], [1.0], [2.0], [3.0]])
+    >>> y = np.array([1.0, 3.0, 5.0, 7.0])
+    >>> DecisionTreeRegressor(max_depth=1).fit(X, y).predict([[0.0], [3.0]])
+    array([2., 6.])
     """
 
     def __init__(

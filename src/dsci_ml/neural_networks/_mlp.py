@@ -66,6 +66,18 @@ class MLPClassifier(BaseModel):
         Training loss after each epoch.
     n_epochs_ : int
     n_features_in_ : int
+
+    Examples
+    --------
+    XOR cannot be separated by a line, so it needs the hidden layer:
+
+    >>> import numpy as np
+    >>> X = np.array([[0.0, 0.0], [0.0, 1.0], [1.0, 0.0], [1.0, 1.0]])
+    >>> y = np.array([0, 1, 1, 0])
+    >>> net = MLPClassifier(hidden_layer_sizes=(8,), learning_rate=0.05,
+    ...                     batch_size=4, max_epochs=2000, random_state=0)
+    >>> net.fit(X, y).predict(X)
+    array([0, 1, 1, 0])
     """
 
     def __init__(
