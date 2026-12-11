@@ -6,14 +6,14 @@ One row per dance sequence (1,363 rows), with 8 label columns and 26 movement fe
 
 ### Source and license
 
-- **AIST++ Dance Motion Dataset**, Google Research.
+- AIST++ Dance Motion Dataset, Google Research.
   Li, R., Yang, S., Ross, D. A., & Kanazawa, A. (2021). *AI Choreographer: Music Conditioned 3D Dance Generation with AIST++*. ICCV 2021.
   https://google.github.io/aistplusplus_dataset/
-- AIST++ is built on the **AIST Dance Video Database**.
+- AIST++ is built on the AIST Dance Video Database.
   Tsuchida, S., Fukayama, S., Hamasaki, M., & Goto, M. (2019). *AIST Dance Video Database: Multi-genre, Multi-dancer, and Multi-camera Database for Dance Information Processing*. ISMIR 2019.
   https://aistdancedb.ongaaccel.jp/
 
-The AIST++ annotations are licensed by Google LLC under **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/). `aist_features.csv` is a derived work: it contains summary statistics computed from the `keypoints3d` annotations, not the original keypoints. No video, image or audio data from the AIST Dance Video Database are included or used.
+The AIST++ annotations are licensed by Google LLC under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). `aist_features.csv` is a derived work: it contains summary statistics computed from the `keypoints3d` annotations, not the original keypoints. No video, image or audio data from the AIST Dance Video Database are included or used.
 
 ### How to rebuild it
 
@@ -27,12 +27,12 @@ The script downloads `keypoints3d.zip` (about 830 MB) and `ignore_list.txt` from
 
 - Input: `keypoints3d_optim` arrays, shape `(n_frames, 17, 3)`, COCO joint order, centimeters, y axis up, 60 frames per second.
 - Velocities, accelerations and jerk are computed with central finite differences (`numpy.gradient`) and converted to meters.
-- The **pelvis** is the midpoint of the two hip joints; the **neck** is the midpoint of the shoulders.
+- The pelvis is the midpoint of the two hip joints; the neck is the midpoint of the shoulders.
 - The tempo (`bpm`) of each music track is taken from the AIST Dance Video Database documentation: tracks `m??0` to `m??5` are 80 to 130 BPM in steps of 10, except House (`mHO0` to `mHO5`), which is 110 to 135 BPM in steps of 5.
 
 ### Codebook
 
-**Labels and identifiers**
+#### Labels and identifiers
 
 | column | description |
 |---|---|
@@ -45,7 +45,9 @@ The script downloads `keypoints3d.zip` (about 830 MB) and `ignore_list.txt` from
 | `bpm` | tempo of the music track |
 | `choreo` | choreography ID within the genre |
 
-**Movement features** (units in brackets)
+#### Movement features
+
+Units are in brackets.
 
 | column | description |
 |---|---|

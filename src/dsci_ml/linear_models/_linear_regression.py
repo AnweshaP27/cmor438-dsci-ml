@@ -42,6 +42,17 @@ class LinearRegression(BaseModel):
         Iterations used (1 for ``"lstsq"``).
     loss_history_ : list of float
         Training loss per iteration (``"gd"`` only, otherwise empty).
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> X = np.array([[0.0], [1.0], [2.0], [3.0]])
+    >>> y = 1 + 2 * X.ravel()
+    >>> model = LinearRegression().fit(X, y)
+    >>> print(model.coef_.round(6), round(model.intercept_, 6))
+    [2.] 1.0
+    >>> model.predict([[4.0]])
+    array([9.])
     """
 
     def __init__(

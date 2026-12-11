@@ -12,10 +12,11 @@ All models follow the same small API:
 - `predict` / `predict_proba` / `transform` raise `NotFittedError` before `fit`, and `ValueError` if the number of features changes.
 - Inputs must be numeric, 2-D and finite; bad input raises `TypeError` or `ValueError` with a message saying what to fix.
 - Anything random takes `random_state`; the same integer always gives the same result.
+- Every model's docstring ends with a short `Examples` section that pytest runs as a doctest.
 
 ## Subpackages
 
-| subpackage | contents | key method details |
+| subpackage | contents | method details |
 |---|---|---|
 | `linear_models` | `LinearRegression`, `LogisticRegression`, `sigmoid` | least squares via `lstsq` or gradient descent, optional ridge penalty; binary logistic regression by gradient descent with L2 penalty and `class_weight="balanced"` |
 | `neural_networks` | `MLPClassifier`, `softmax` | ReLU or tanh hidden layers, softmax output, backpropagation, mini-batch Adam, early stopping on training loss |

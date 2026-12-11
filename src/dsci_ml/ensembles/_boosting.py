@@ -83,6 +83,15 @@ class GradientBoostingRegressor(_BaseGradientBoosting):
     train_score_ : ndarray of shape (n_estimators,)
         Training MSE after each round.
     n_features_in_ : int
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> X = np.array([[0.0], [1.0], [2.0], [3.0]])
+    >>> y = np.array([1.0, 3.0, 5.0, 7.0])
+    >>> model = GradientBoostingRegressor(n_estimators=50).fit(X, y)
+    >>> model.predict([[0.0], [3.0]]).round(2)
+    array([1.02, 6.98])
     """
 
     def __init__(
@@ -173,6 +182,15 @@ class GradientBoostingClassifier(_BaseGradientBoosting):
     train_score_ : ndarray of shape (n_estimators,)
         Training cross-entropy after each round.
     n_features_in_ : int
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> X = np.array([[0.0], [1.0], [2.0], [3.0], [4.0], [5.0]])
+    >>> y = np.array([0, 0, 0, 1, 1, 1])
+    >>> model = GradientBoostingClassifier(n_estimators=20, random_state=0).fit(X, y)
+    >>> model.predict([[0.0], [5.0]])
+    array([0, 1])
     """
 
     def __init__(
