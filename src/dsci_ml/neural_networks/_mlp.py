@@ -12,9 +12,22 @@ from ..base import (
 )
 from ..metrics import accuracy_score
 
+
+def _sigmoid(z: NDArray) -> NDArray[np.float64]:
+    """Logistic function 1 / (1 + e^-z), written to avoid overflow in exp."""
+    e = np.exp(-np.abs(z))
+    return np.where(z >= 0, 1.0 / (1.0 + e), e / (1.0 + e))
+
+
+def _sigmoid_prime(z: NDArray) -> NDArray[np.float64]:
+    s = _sigmoid(z)
+    return s * (1.0 - s)
+
+
 _ACTIVATIONS = {
     "relu": (lambda z: np.maximum(z, 0.0), lambda z: (z > 0).astype(float)),
     "tanh": (np.tanh, lambda z: 1.0 - np.tanh(z) ** 2),
+    "sigmoid": (_sigmoid, _sigmoid_prime),
 }
 
 
@@ -42,7 +55,10 @@ class MLPClassifier(BaseModel):
     ----------
     hidden_layer_sizes : tuple of int, default=(32,)
         Width of each hidden layer.
-    activation : {"relu", "tanh"}, default="relu"
+    activation : {"relu", "tanh", "sigmoid"}, default="relu"
+        Hidden-layer activation. Sigmoid ``1 / (1 + e^-z)`` has derivative
+        ``s(z)(1 - s(z))``, which is at most 0.25, so gradients shrink as they
+        pass back through many sigmoid layers.
     alpha : float, default=1e-4
         L2 penalty strength.
     learning_rate : float, default=1e-3

@@ -11,7 +11,7 @@ def test_softmax_rows_sum_to_one_and_are_stable():
     np.testing.assert_allclose(P, [[0.5, 0.5], [0.25, 0.75]])
 
 
-@pytest.mark.parametrize("activation", ["relu", "tanh"])
+@pytest.mark.parametrize("activation", ["relu", "tanh", "sigmoid"])
 def test_backprop_matches_finite_differences(multiclass_data, activation):
     """Analytic gradients from backpropagation must equal numerical ones."""
     X, y = multiclass_data
@@ -78,8 +78,25 @@ def test_mlp_shapes_and_determinism(multiclass_data):
 def test_mlp_invalid_params(multiclass_data):
     X, y = multiclass_data
     with pytest.raises(ValueError):
-        MLPClassifier(activation="sigmoid").fit(X, y)
+        MLPClassifier(activation="sign").fit(X, y)
     with pytest.raises(ValueError):
         MLPClassifier(hidden_layer_sizes=()).fit(X, y)
     with pytest.raises(ValueError):
         MLPClassifier().fit(X, np.zeros(len(y)))
+
+
+def test_sigmoid_is_stable_for_large_inputs():
+    from dsci_ml.neural_networks._mlp import _sigmoid, _sigmoid_prime
+
+    z = np.array([-1000.0, -2.0, 0.0, 2.0, 1000.0])
+    with np.errstate(over="raise"):
+        s = _sigmoid(z)
+    expected = [0.0, 1 / (1 + np.exp(2.0)), 0.5, 1 / (1 + np.exp(-2.0)), 1.0]
+    np.testing.assert_allclose(s, expected, atol=1e-12)
+    assert _sigmoid_prime(np.array([0.0]))[0] == pytest.approx(0.25)
+
+
+def test_sigmoid_network_learns(multiclass_data):
+    X, y = multiclass_data
+    net = MLPClassifier(activation="sigmoid", learning_rate=0.01, random_state=0)
+    assert net.fit(X, y).score(X, y) > 0.9
