@@ -87,6 +87,87 @@ def _entropy(counts: NDArray, n: NDArray) -> NDArray:
 _CLF_CRITERIA = {"gini": _gini, "entropy": _entropy}
 
 
+# --------------------------------------------- cost-complexity pruning
+def _subtree_stats(tree: Tree) -> tuple[NDArray, NDArray, NDArray]:
+    """Total leaf risk R(T_t) and leaf count |T_t| below every node.
+
+    Risk is the node impurity weighted by its share of the training samples,
+    so the risk of the whole tree is the weighted impurity of its leaves.
+    """
+    n = tree.node_count
+    risk = tree.impurity * tree.n_node_samples / tree.n_node_samples[0]
+    sub_risk, n_leaves = risk.copy(), np.ones(n, dtype=np.intp)
+    # Children always have larger indices than their parent, so a reverse
+    # sweep visits every child before its parent.
+    for i in range(n - 1, -1, -1):
+        if tree.left[i] != LEAF:
+            lc, rc = tree.left[i], tree.right[i]
+            sub_risk[i] = sub_risk[lc] + sub_risk[rc]
+            n_leaves[i] = n_leaves[lc] + n_leaves[rc]
+    return risk, sub_risk, n_leaves
+
+
+def _weakest_links(tree: Tree):
+    """Yield ``(alpha, node)`` in the order weakest-link pruning collapses nodes.
+
+    Collapsing the subtree at ``t`` into a leaf raises the risk by
+    ``R(t) - R(T_t)`` and removes ``|T_t| - 1`` leaves. The cost-complexity
+    criterion ``R(T) + alpha |T|`` therefore prefers the collapsed tree once
+    ``alpha >= g(t) = (R(t) - R(T_t)) / (|T_t| - 1)``. Each step collapses the
+    node with the smallest ``g`` (Breiman et al., 1984, ch. 3). The tree is
+    modified in place.
+    """
+    while tree.left[0] != LEAF:
+        risk, sub_risk, n_leaves = _subtree_stats(tree)
+        internal = tree.left != LEAF
+        reachable = np.zeros(tree.node_count, dtype=bool)
+        stack = [0]
+        while stack:
+            i = stack.pop()
+            reachable[i] = True
+            if internal[i]:
+                stack += [tree.left[i], tree.right[i]]
+        g = np.full(tree.node_count, np.inf)
+        ok = internal & reachable
+        g[ok] = (risk[ok] - sub_risk[ok]) / (n_leaves[ok] - 1)
+        node = int(np.argmin(g))
+        yield max(float(g[node]), 0.0), node
+        tree.left[node] = tree.right[node] = LEAF
+
+
+def _compact(tree: Tree) -> Tree:
+    """Copy of ``tree`` without the nodes cut off by pruning."""
+    keep: list[int] = []
+    stack = [0]
+    while stack:
+        i = stack.pop()
+        keep.append(i)
+        if tree.left[i] != LEAF:
+            stack += [tree.right[i], tree.left[i]]
+    keep_arr = np.array(keep)
+    new_id = np.full(tree.node_count, LEAF, dtype=np.intp)
+    new_id[keep_arr] = np.arange(len(keep_arr))
+    leaf = tree.left[keep_arr] == LEAF
+    out = Tree()
+    out.feature = np.where(leaf, LEAF, tree.feature[keep_arr])
+    out.threshold = np.where(leaf, np.nan, tree.threshold[keep_arr])
+    out.left = np.where(leaf, LEAF, new_id[tree.left[keep_arr]])
+    out.right = np.where(leaf, LEAF, new_id[tree.right[keep_arr]])
+    out.value = tree.value[keep_arr]
+    out.impurity = tree.impurity[keep_arr]
+    out.n_node_samples = tree.n_node_samples[keep_arr]
+    return out
+
+
+def _impurity_importances(tree: Tree, n_features: int) -> NDArray:
+    """Unnormalized impurity decrease credited to each feature."""
+    imp = np.zeros(n_features)
+    w = tree.impurity * tree.n_node_samples
+    for i in np.flatnonzero(tree.left != LEAF):
+        imp[tree.feature[i]] += w[i] - w[tree.left[i]] - w[tree.right[i]]
+    return imp
+
+
 class _BaseDecisionTree(BaseModel):
     _is_classifier = False
 
@@ -98,6 +179,7 @@ class _BaseDecisionTree(BaseModel):
         min_samples_leaf: int = 1,
         max_features: int | float | str | None = None,
         min_impurity_decrease: float = 0.0,
+        ccp_alpha: float = 0.0,
         random_state: int | None = None,
     ) -> None:
         self.criterion = criterion
@@ -106,6 +188,7 @@ class _BaseDecisionTree(BaseModel):
         self.min_samples_leaf = min_samples_leaf
         self.max_features = max_features
         self.min_impurity_decrease = min_impurity_decrease
+        self.ccp_alpha = ccp_alpha
         self.random_state = random_state
 
     # ----------------------------------------------------- validation
@@ -117,6 +200,7 @@ class _BaseDecisionTree(BaseModel):
         _check_positive_float(
             self.min_impurity_decrease, "min_impurity_decrease", allow_zero=True
         )
+        _check_positive_float(self.ccp_alpha, "ccp_alpha", allow_zero=True)
         mf = self.max_features
         if mf is None:
             return n_features
@@ -238,6 +322,13 @@ class _BaseDecisionTree(BaseModel):
 
         grow(np.arange(n_total), 0)
         tree.finalize()
+        if self.ccp_alpha > 0:
+            for alpha, node in _weakest_links(tree):
+                if alpha > self.ccp_alpha:
+                    break
+                tree.left[node] = tree.right[node] = LEAF
+            tree = _compact(tree)
+            importances = _impurity_importances(tree, n_features)
         self.tree_ = tree
         total = importances.sum()
         self.feature_importances_ = importances / total if total > 0 else importances
@@ -302,6 +393,11 @@ class DecisionTreeClassifier(_BaseDecisionTree):
         Number of features to consider per split (None = all).
     min_impurity_decrease : float, default=0.0
         Minimum weighted impurity decrease required to split.
+    ccp_alpha : float, default=0.0
+        Cost-complexity pruning strength. After growing, subtrees are
+        collapsed (weakest link first) while that lowers
+        ``R(T) + ccp_alpha * n_leaves``, where ``R(T)`` is the sample-weighted
+        impurity of the leaves. 0 means no pruning.
     random_state : int, optional
         Controls the random feature order (matters for ties and
         ``max_features``).
@@ -336,6 +432,7 @@ class DecisionTreeClassifier(_BaseDecisionTree):
         min_samples_leaf: int = 1,
         max_features: int | float | str | None = None,
         min_impurity_decrease: float = 0.0,
+        ccp_alpha: float = 0.0,
         random_state: int | None = None,
     ) -> None:
         super().__init__(
@@ -345,6 +442,7 @@ class DecisionTreeClassifier(_BaseDecisionTree):
             min_samples_leaf,
             max_features,
             min_impurity_decrease,
+            ccp_alpha,
             random_state,
         )
 
@@ -392,7 +490,7 @@ class DecisionTreeRegressor(_BaseDecisionTree):
     ----------
     criterion : {"squared_error"}, default="squared_error"
     max_depth, min_samples_split, min_samples_leaf, max_features,
-    min_impurity_decrease, random_state
+    min_impurity_decrease, ccp_alpha, random_state
         As in :class:`DecisionTreeClassifier`.
 
     Attributes
@@ -420,6 +518,7 @@ class DecisionTreeRegressor(_BaseDecisionTree):
         min_samples_leaf: int = 1,
         max_features: int | float | str | None = None,
         min_impurity_decrease: float = 0.0,
+        ccp_alpha: float = 0.0,
         random_state: int | None = None,
     ) -> None:
         super().__init__(
@@ -429,6 +528,7 @@ class DecisionTreeRegressor(_BaseDecisionTree):
             min_samples_leaf,
             max_features,
             min_impurity_decrease,
+            ccp_alpha,
             random_state,
         )
 

@@ -92,3 +92,31 @@ def test_export_text_mentions_feature_names():
 def test_invalid_hyperparameters(multiclass_data, kwargs):
     with pytest.raises(ValueError):
         DecisionTreeClassifier(**kwargs).fit(*multiclass_data)
+
+
+@pytest.mark.parametrize("alpha", [0.005, 0.02, 0.1])
+def test_ccp_pruning_matches_sklearn(alpha):
+    X, y = load_iris(return_X_y=True)
+    ours = DecisionTreeClassifier(ccp_alpha=alpha).fit(X, y)
+    ref = sk.DecisionTreeClassifier(ccp_alpha=alpha, random_state=0).fit(X, y)
+    assert ours.get_n_leaves() == ref.get_n_leaves()
+    np.testing.assert_allclose(ours.predict_proba(X), ref.predict_proba(X))
+
+
+def test_pruning_shrinks_tree_and_keeps_it_consistent(regression_data):
+    X, y = regression_data
+    full = DecisionTreeRegressor(random_state=0).fit(X, y)
+    pruned = DecisionTreeRegressor(ccp_alpha=0.05, random_state=0).fit(X, y)
+    assert 1 < pruned.get_n_leaves() < full.get_n_leaves()
+    t = pruned.tree_
+    assert t.node_count == 2 * pruned.get_n_leaves() - 1  # no orphaned nodes
+    assert pruned.feature_importances_.sum() == pytest.approx(1.0)
+    # A huge alpha collapses everything into the root.
+    stump = DecisionTreeRegressor(ccp_alpha=1e9).fit(X, y)
+    assert stump.get_n_leaves() == 1
+    np.testing.assert_allclose(stump.predict(X), y.mean())
+
+
+def test_negative_ccp_alpha_rejected():
+    with pytest.raises(ValueError):
+        DecisionTreeClassifier(ccp_alpha=-0.1).fit([[0.0], [1.0]], [0, 1])
