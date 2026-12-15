@@ -19,9 +19,9 @@ All models follow the same small API:
 | subpackage | contents | method details |
 |---|---|---|
 | `linear_models` | `LinearRegression`, `LogisticRegression`, `sigmoid` | least squares via `lstsq` or gradient descent, optional ridge penalty; binary logistic regression by gradient descent with L2 penalty and `class_weight="balanced"` |
-| `neural_networks` | `MLPClassifier`, `softmax` | ReLU or tanh hidden layers, softmax output, backpropagation, mini-batch Adam, early stopping on training loss |
+| `neural_networks` | `MLPClassifier`, `softmax` | ReLU, tanh or sigmoid hidden layers, softmax output, backpropagation, mini-batch Adam, early stopping on training loss |
 | `neighbors` | `KNeighborsClassifier`, `KNeighborsRegressor` | Euclidean distance, uniform or inverse-distance weights |
-| `trees` | `DecisionTreeClassifier`, `DecisionTreeRegressor` | CART with Gini/entropy or squared error, `max_depth`, `min_samples_leaf`, `max_features`, impurity-based feature importances, `export_text` |
+| `trees` | `DecisionTreeClassifier`, `DecisionTreeRegressor` | CART with Gini/entropy or squared error, `max_depth`, `min_samples_leaf`, `max_features`, cost-complexity pruning (`ccp_alpha`), impurity-based feature importances, `export_text` |
 | `ensembles` | `RandomForestClassifier/Regressor`, `GradientBoostingClassifier/Regressor` | bagging + random feature subsets with out-of-bag scores; gradient boosting with squared error or softmax loss and Newton leaf updates, `staged_*` predictions |
 | `decomposition` | `PCA` | SVD of centered data, deterministic component signs, `n_components` as int or variance fraction |
 | `clustering` | `KMeans`, `DBSCAN`, `k_distances` | Lloyd's algorithm with k-means++ and multiple restarts; density-based clustering with noise label `-1` |
